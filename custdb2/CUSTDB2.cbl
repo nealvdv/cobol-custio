@@ -1,5 +1,5 @@
        IDENTIFICATION DIVISION.
-      *================================================================
+      *========================*
        PROGRAM-ID.    CUSTDB2.
        AUTHOR.        NEAL.
        INSTALLATION.  MAINFRAME TRAINING.
@@ -38,28 +38,29 @@
       * 26/11/2026 NEAL    INITIAL VERSION
       *================================================================
        ENVIRONMENT DIVISION.
-      *================================================================
+      *=====================*
        CONFIGURATION SECTION.
-      *----------------------------------------------------------------
+      *----------------------*
        SOURCE-COMPUTER. IBM-Z.
        OBJECT-COMPUTER. IBM-Z.
        INPUT-OUTPUT SECTION.
-      *----------------------------------------------------------------
+      *---------------------*
        FILE-CONTROL.
            SELECT CUST-IN     ASSIGN TO CUSTIN
                   ORGANIZATION IS SEQUENTIAL
                   FILE STATUS  IS WS-FS-IN.
 
        DATA DIVISION.
-      *================================================================
+      *==============*
        FILE SECTION.
-      *----------------------------------------------------------------
+      *-------------*
        FD  CUST-IN
            RECORDING MODE IS F
            BLOCK CONTAINS 0 RECORDS.
        01  CUST-IN-REC                 PIC X(80).
 
        WORKING-STORAGE SECTION.
+      *------------------------*
       *----------------------------------------------------------------
       * FILE STATUS ('00' = OK, '10' = END OF FILE, OTHER = ERROR)
       *----------------------------------------------------------------
@@ -204,11 +205,10 @@
            END-EXEC.
 
        PROCEDURE DIVISION.
-      *================================================================
+      *===================*
        0000-MAIN.
-      *----------------------------------------------------------------
+      *----------*
       * MAIN CONTROL
-      *----------------------------------------------------------------
            PERFORM 1000-INITIALIZE
            PERFORM 2000-PROCESS
                UNTIL WS-EOF-SW = 'Y'
@@ -218,9 +218,8 @@
            GOBACK.
 
        1000-INITIALIZE.
-      *----------------------------------------------------------------
+      *----------------*
       * OPEN INPUT, SET TODAY'S DATE, COUNT ROWS, READ FIRST RECORD
-      *----------------------------------------------------------------
            OPEN INPUT CUST-IN
            IF WS-FS-IN NOT = '00'
                MOVE 'OPEN CUSTIN'   TO WS-ERR-ACTION
@@ -249,9 +248,8 @@
            PERFORM 8000-READ-INPUT.
 
        2000-PROCESS.
-      *----------------------------------------------------------------
+      *-------------*
       * PROCESS ONE RECORD, THEN READ THE NEXT ONE
-      *----------------------------------------------------------------
            PERFORM 2100-VALIDATE
            IF WS-VALID-SW = 'Y'
                PERFORM 2200-SAVE-CUSTOMER
@@ -261,10 +259,9 @@
            PERFORM 8000-READ-INPUT.
 
        2100-VALIDATE.
-      *----------------------------------------------------------------
+      *--------------*
       * FIRST ERROR WINS. EACH TEST IS SEPARATE SO NON-NUMERIC DATA
       * NEVER REACHES A NUMERIC COMPARISON (AVOIDS S0C7)
-      *----------------------------------------------------------------
            MOVE SPACES TO WS-ERR-REASON
            EVALUATE TRUE
                WHEN CU-CUST-NO NOT NUMERIC
@@ -294,9 +291,8 @@
            END-IF.
 
        2200-SAVE-CUSTOMER.
-      *----------------------------------------------------------------
+      *-------------------*
       * UPDATE THE CUSTOMER; INSERT WHEN THE ROW DOES NOT EXIST YET
-      *----------------------------------------------------------------
            PERFORM 2210-FILL-HOST-VARS
 
            EXEC SQL
@@ -327,9 +323,8 @@
            END-IF.
 
        2210-FILL-HOST-VARS.
-      *----------------------------------------------------------------
+      *--------------------*
       * MOVE THE INPUT RECORD TO THE HOST VARIABLES
-      *----------------------------------------------------------------
            MOVE CU-CUST-NO            TO HV-CUST-NO
 
       *    VARCHAR: TEXT PLUS ITS LENGTH WITHOUT TRAILING SPACES
@@ -360,9 +355,8 @@
            END-IF.
 
        2220-INSERT-CUSTOMER.
-      *----------------------------------------------------------------
+      *---------------------*
       * INSERT A NEW CUSTOMER ROW
-      *----------------------------------------------------------------
            EXEC SQL
                INSERT INTO CUSTOMER
                     ( CUST_NO, NAME, BALANCE, STATUS,
@@ -383,18 +377,16 @@
            END-EVALUATE.
 
        2300-REPORT-ERROR.
-      *----------------------------------------------------------------
+      *------------------*
       * SHOW A REJECTED RECORD
-      *----------------------------------------------------------------
            ADD 1 TO WS-REJECT-COUNT
            DISPLAY 'REJECTED RECORD ' WS-READ-COUNT
                    ' CUST NO ' WS-CUSTOMER(1:6)
                    ' : ' WS-ERR-REASON.
 
        3000-COMMIT.
-      *----------------------------------------------------------------
+      *------------*
       * COMMIT THE OPEN WORK
-      *----------------------------------------------------------------
            EXEC SQL
                COMMIT
            END-EXEC
@@ -405,9 +397,8 @@
            MOVE 0 TO WS-UNCOMMITTED.
 
        4000-LIST-NOT-ACTIVE.
-      *----------------------------------------------------------------
+      *---------------------*
       * LIST ALL CUSTOMERS THAT ARE NOT ACTIVE (CURSOR)
-      *----------------------------------------------------------------
            DISPLAY ' '
            DISPLAY 'CUSTOMERS NOT ACTIVE (STATUS I OR B)'
            DISPLAY WS-LIST-HEAD
@@ -436,9 +427,8 @@
            END-IF.
 
        4100-FETCH-ROW.
-      *----------------------------------------------------------------
+      *---------------*
       * FETCH THE NEXT ROW; +100 = NO MORE ROWS
-      *----------------------------------------------------------------
            EXEC SQL
                FETCH CSR_NOT_ACTIVE
                 INTO :HV-CUST-NO, :HV-NAME, :HV-STATUS, :HV-BALANCE,
@@ -456,9 +446,8 @@
            END-EVALUATE.
 
        4200-SHOW-ROW.
-      *----------------------------------------------------------------
+      *--------------*
       * SHOW ONE ROW; A NULL CLOSE DATE IS SHOWN AS 'NOT SET'
-      *----------------------------------------------------------------
            ADD 1                      TO WS-LISTED-COUNT
            MOVE HV-CUST-NO            TO LL-CUST-NO
            MOVE SPACES                TO LL-NAME
@@ -475,9 +464,8 @@
            DISPLAY WS-LIST-LINE.
 
        5000-TERMINATE.
-      *----------------------------------------------------------------
+      *---------------*
       * CLOSE INPUT, SHOW TOTALS, SET RETURN CODE
-      *----------------------------------------------------------------
            CLOSE CUST-IN
 
            EXEC SQL
@@ -513,9 +501,8 @@
            END-IF.
 
        8000-READ-INPUT.
-      *----------------------------------------------------------------
+      *----------------*
       * READ THE NEXT INPUT RECORD AND CHECK THE FILE STATUS
-      *----------------------------------------------------------------
            READ CUST-IN INTO WS-CUSTOMER
                AT END
                    MOVE 'Y' TO WS-EOF-SW
@@ -532,9 +519,8 @@
            END-EVALUATE.
 
        9000-IO-ERROR.
-      *----------------------------------------------------------------
+      *--------------*
       * FATAL FILE ERROR
-      *----------------------------------------------------------------
            DISPLAY '*** CUSTDB2 FILE ERROR ***'
            DISPLAY '*** ACTION      : ' WS-ERR-ACTION
            DISPLAY '*** FILE STATUS : ' WS-ERR-STATUS
@@ -542,9 +528,8 @@
            PERFORM 9900-ROLLBACK-AND-STOP.
 
        9100-SQL-ERROR.
-      *----------------------------------------------------------------
+      *---------------*
       * FATAL SQL ERROR: SHOW SQLCODE, SQLSTATE AND DSNTIAR TEXT
-      *----------------------------------------------------------------
            MOVE SQLCODE TO WS-SQLCODE-DISP
            DISPLAY '*** CUSTDB2 SQL ERROR ***'
            DISPLAY '*** ACTION      : ' WS-ERR-ACTION
@@ -565,10 +550,9 @@
            PERFORM 9900-ROLLBACK-AND-STOP.
 
        9900-ROLLBACK-AND-STOP.
-      *----------------------------------------------------------------
+      *-----------------------*
       * UNDO ALL WORK SINCE THE LAST COMMIT AND STOP WITH RC 16.
       * CLOSE ON A FILE THAT IS NOT OPEN GIVES STATUS '42', NO ABEND.
-      *----------------------------------------------------------------
            EXEC SQL
                ROLLBACK
            END-EXEC

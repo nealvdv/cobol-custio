@@ -1,4 +1,5 @@
        IDENTIFICATION DIVISION.
+      *========================*
        PROGRAM-ID.    CUSTIO.
        AUTHOR.        NEAL.
        INSTALLATION.  MAINFRAME TRAINING.
@@ -31,12 +32,15 @@
       * 26/11/2026 NEAL    LEVEL 77 ITEMS, NO 88-LEVELS
       *================================================================
        ENVIRONMENT DIVISION.
+      *=====================*
        CONFIGURATION SECTION.
+      *----------------------*
        SOURCE-COMPUTER. IBM-Z.
        OBJECT-COMPUTER. IBM-Z.
        SPECIAL-NAMES.
            C01 IS NEW-PAGE.
        INPUT-OUTPUT SECTION.
+      *---------------------*
        FILE-CONTROL.
            SELECT CUST-IN     ASSIGN TO CUSTIN
                   ORGANIZATION IS SEQUENTIAL
@@ -49,7 +53,9 @@
                   FILE STATUS  IS WS-FS-RPT.
 
        DATA DIVISION.
+      *==============*
        FILE SECTION.
+      *-------------*
        FD  CUST-IN
            RECORDING MODE IS F
            BLOCK CONTAINS 0 RECORDS.
@@ -67,6 +73,7 @@
        01  REPORT-REC                  PIC X(132).
 
        WORKING-STORAGE SECTION.
+      *------------------------*
       *----------------------------------------------------------------
       * FILE STATUS ('00' = OK, '10' = END OF FILE, OTHER = ERROR)
       *----------------------------------------------------------------
@@ -166,20 +173,19 @@
            05  FILLER                  PIC X(84)  VALUE SPACES.
 
        PROCEDURE DIVISION.
-      *================================================================
-      * MAIN CONTROL
-      *================================================================
+      *===================*
        0000-MAIN.
+      *----------*
+      * MAIN CONTROL
            PERFORM 1000-INITIALIZE
            PERFORM 2000-PROCESS
                UNTIL WS-EOF-SW = 'Y'
            PERFORM 3000-TERMINATE
            GOBACK.
 
-      *================================================================
-      * OPEN FILES, SET REPORT DATE, READ FIRST RECORD
-      *================================================================
        1000-INITIALIZE.
+      *----------------*
+      * OPEN FILES, SET REPORT DATE, READ FIRST RECORD
            OPEN INPUT CUST-IN
            IF WS-FS-IN NOT = '00'
                MOVE 'OPEN CUSTIN'   TO WS-ERR-ACTION
@@ -211,10 +217,9 @@
 
            PERFORM 8000-READ-INPUT.
 
-      *================================================================
-      * PROCESS ONE RECORD, THEN READ THE NEXT ONE
-      *================================================================
        2000-PROCESS.
+      *-------------*
+      * PROCESS ONE RECORD, THEN READ THE NEXT ONE
            PERFORM 2100-VALIDATE
            IF WS-VALID-SW = 'Y'
                PERFORM 2200-WRITE-VALID
@@ -223,11 +228,10 @@
            END-IF
            PERFORM 8000-READ-INPUT.
 
-      *----------------------------------------------------------------
+       2100-VALIDATE.
+      *--------------*
       * FIRST ERROR WINS. EACH TEST IS SEPARATE SO NON-NUMERIC DATA
       * NEVER REACHES A NUMERIC COMPARISON (AVOIDS S0C7)
-      *----------------------------------------------------------------
-       2100-VALIDATE.
            MOVE SPACES TO WS-ERR-REASON
            EVALUATE TRUE
                WHEN CU-CUST-NO NOT NUMERIC
@@ -256,10 +260,9 @@
                MOVE 'N' TO WS-VALID-SW
            END-IF.
 
-      *----------------------------------------------------------------
-      * WRITE A VALID RECORD AND ADD ITS BALANCE TO THE TOTAL
-      *----------------------------------------------------------------
        2200-WRITE-VALID.
+      *-----------------*
+      * WRITE A VALID RECORD AND ADD ITS BALANCE TO THE TOTAL
            WRITE CUST-OUT-REC FROM WS-CUSTOMER
            IF WS-FS-OUT NOT = '00'
                MOVE 'WRITE CUSTOUT'  TO WS-ERR-ACTION
@@ -269,10 +272,9 @@
            ADD 1          TO WS-WRITE-COUNT
            ADD CU-BALANCE TO WS-TOTAL-BALANCE.
 
-      *----------------------------------------------------------------
-      * PRINT A REJECTED RECORD ON THE REPORT
-      *----------------------------------------------------------------
        2300-REPORT-ERROR.
+      *------------------*
+      * PRINT A REJECTED RECORD ON THE REPORT
            ADD 1                 TO WS-REJECT-COUNT
            MOVE WS-READ-COUNT    TO RP-REC-NO
            MOVE WS-CUSTOMER(1:6) TO RP-CUST-NO
@@ -280,10 +282,9 @@
            MOVE WS-ERR-REASON    TO RP-REASON
            PERFORM 7000-WRITE-DETAIL.
 
-      *================================================================
-      * PRINT TOTALS, CLOSE FILES, SET RETURN CODE
-      *================================================================
        3000-TERMINATE.
+      *---------------*
+      * PRINT TOTALS, CLOSE FILES, SET RETURN CODE
            IF WS-PAGE-COUNT = 0
                PERFORM 7100-PRINT-HEADINGS
            END-IF
@@ -322,10 +323,9 @@
                MOVE 0 TO RETURN-CODE
            END-IF.
 
-      *================================================================
-      * REPORT ROUTINES
-      *================================================================
        7000-WRITE-DETAIL.
+      *------------------*
+      * REPORT ROUTINES
            IF WS-LINE-COUNT > WS-MAX-LINES
                PERFORM 7100-PRINT-HEADINGS
            END-IF
@@ -333,10 +333,9 @@
            PERFORM 7200-CHECK-REPORT
            ADD 1 TO WS-LINE-COUNT.
 
-      *----------------------------------------------------------------
-      * START A NEW PAGE WITH HEADINGS
-      *----------------------------------------------------------------
        7100-PRINT-HEADINGS.
+      *--------------------*
+      * START A NEW PAGE WITH HEADINGS
            ADD 1              TO WS-PAGE-COUNT
            MOVE WS-PAGE-COUNT TO RP-PAGE
            WRITE REPORT-REC FROM RP-HEAD1 AFTER ADVANCING NEW-PAGE
@@ -347,20 +346,18 @@
            PERFORM 7200-CHECK-REPORT
            MOVE 5 TO WS-LINE-COUNT.
 
-      *----------------------------------------------------------------
-      * STOP IF A REPORT WRITE FAILED
-      *----------------------------------------------------------------
        7200-CHECK-REPORT.
+      *------------------*
+      * STOP IF A REPORT WRITE FAILED
            IF WS-FS-RPT NOT = '00'
                MOVE 'WRITE RPTOUT'  TO WS-ERR-ACTION
                MOVE WS-FS-RPT       TO WS-ERR-STATUS
                PERFORM 9999-ABEND
            END-IF.
 
-      *================================================================
-      * READ THE NEXT INPUT RECORD AND CHECK THE FILE STATUS
-      *================================================================
        8000-READ-INPUT.
+      *----------------*
+      * READ THE NEXT INPUT RECORD AND CHECK THE FILE STATUS
            READ CUST-IN INTO WS-CUSTOMER
                AT END
                    MOVE 'Y' TO WS-EOF-SW
@@ -376,11 +373,10 @@
                    PERFORM 9999-ABEND
            END-EVALUATE.
 
-      *================================================================
+       9999-ABEND.
+      *-----------*
       * FATAL I/O ERROR: SHOW DETAILS, CLOSE FILES, RC 16
       * CLOSE ON A FILE THAT IS NOT OPEN GIVES STATUS '42', NO ABEND
-      *================================================================
-       9999-ABEND.
            DISPLAY '*** CUSTIO TERMINATED ***'
            DISPLAY '*** ACTION      : ' WS-ERR-ACTION
            DISPLAY '*** FILE STATUS : ' WS-ERR-STATUS
