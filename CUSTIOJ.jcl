@@ -1,0 +1,15 @@
+//CUSTIOJ  JOB (ACCT),'CUSTOMER IO',CLASS=A,MSGCLASS=X,
+//             MSGLEVEL=(1,1),NOTIFY=&SYSUID
+//*--------------------------------------------------------------------
+//* COMPILE, LINK AND RUN CUSTIO WITH THE IBM PROCEDURE IGYWCLG
+//* ADJUST DATASET NAMES AND PROCEDURE TO YOUR INSTALLATION
+//*--------------------------------------------------------------------
+//CLG      EXEC IGYWCLG
+//COBOL.SYSIN  DD DSN=&SYSUID..COBOL.SRC(CUSTIO),DISP=SHR
+//GO.CUSTIN    DD DSN=&SYSUID..CUST.INPUT,DISP=SHR
+//GO.CUSTOUT   DD DSN=&SYSUID..CUST.VALID,
+//             DISP=(NEW,CATLG,DELETE),
+//             SPACE=(TRK,(5,5),RLSE),
+//             DCB=(RECFM=FB,LRECL=80,BLKSIZE=0)
+//GO.RPTOUT    DD SYSOUT=*,DCB=(RECFM=FBA,LRECL=133)
+//GO.SYSOUT    DD SYSOUT=*
