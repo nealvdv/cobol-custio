@@ -1,0 +1,60 @@
+//CUSTCICJ JOB (ACCT),'CUSTOMER CICS',CLASS=A,MSGCLASS=X,
+//             MSGLEVEL=(1,1),NOTIFY=&SYSUID
+//*--------------------------------------------------------------------
+//* BUILD TRANSACTION CUST: BMS MAP, PROGRAM (CICS + DB2), BIND
+//*
+//* PLACEHOLDERS, ADJUST TO YOUR INSTALLATION OR USE ITS OWN PROCS:
+//*   CICS HLQ       CICSTS.CICS   (SDFHLOAD, SDFHCOB, SDFHMAC)
+//*   DB2            DSN1, DSN1.SDSNEXIT, DSN1.SDSNLOAD
+//*   CICS LOADLIB   YOURID.CICS.LOADLIB (MUST BE IN DFHRPL)
+//*   COPYBOOK LIB   YOURID.COBOL.COPY   (GETS THE SYMBOLIC MAP)
+//*   COLLECTION     CUSTCOLL, PLAN CUSTCICS, QUALIFIER YOURQUAL
+//*--------------------------------------------------------------------
+//* STEP 1: PHYSICAL MAP (LOAD MODULE) AND SYMBOLIC MAP (COPYBOOK)
+//*--------------------------------------------------------------------
+//MAPS     EXEC DFHMAPS,INDEX='CICSTS.CICS',MAPNAME=CUSTMS,
+//             MAPLIB='YOURID.CICS.LOADLIB',
+//             DSCTLIB='YOURID.COBOL.COPY'
+//COPY.SYSUT1 DD DSN=&SYSUID..BMS.SRC(CUSTMS),DISP=SHR
+//*--------------------------------------------------------------------
+//* STEP 2: COMPILE WITH THE CICS AND DB2 COPROCESSORS, LINK
+//*--------------------------------------------------------------------
+//CL       EXEC IGYWCL,PARM.COBOL='CICS,SQL,LIB,RENT',
+//             PARM.LKED='LIST,XREF,RENT'
+//COBOL.STEPLIB DD
+//              DD DSN=CICSTS.CICS.SDFHLOAD,DISP=SHR
+//              DD DSN=DSN1.SDSNEXIT,DISP=SHR
+//              DD DSN=DSN1.SDSNLOAD,DISP=SHR
+//COBOL.SYSLIB  DD DSN=&SYSUID..COBOL.COPY,DISP=SHR
+//              DD DSN=CICSTS.CICS.SDFHCOB,DISP=SHR
+//COBOL.SYSIN   DD DSN=&SYSUID..COBOL.SRC(CUSTCICS),DISP=SHR
+//COBOL.DBRMLIB DD DSN=&SYSUID..DBRMLIB(CUSTCICS),DISP=SHR
+//LKED.SYSLIB   DD
+//              DD DSN=CICSTS.CICS.SDFHLOAD,DISP=SHR
+//LKED.SYSLMOD  DD DSN=&SYSUID..CICS.LOADLIB,DISP=SHR
+//LKED.SYSIN    DD *
+  INCLUDE SYSLIB(DFHELII)
+  NAME CUSTCICS(R)
+/*
+//*--------------------------------------------------------------------
+//* STEP 3: BIND PACKAGE AND PLAN (PLAN NAME = DB2ENTRY IN THE CSD)
+//*--------------------------------------------------------------------
+//BIND     EXEC PGM=IKJEFT01,COND=(4,LT)
+//STEPLIB  DD DSN=DSN1.SDSNEXIT,DISP=SHR
+//         DD DSN=DSN1.SDSNLOAD,DISP=SHR
+//DBRMLIB  DD DSN=&SYSUID..DBRMLIB,DISP=SHR
+//SYSTSPRT DD SYSOUT=*
+//SYSPRINT DD SYSOUT=*
+//SYSTSIN  DD *
+  DSN SYSTEM(DSN1)
+  BIND PACKAGE(CUSTCOLL) MEMBER(CUSTCICS) -
+       ACTION(REPLACE) ISOLATION(CS) -
+       QUALIFIER(YOURQUAL) VALIDATE(BIND)
+  BIND PLAN(CUSTCICS) PKLIST(CUSTCOLL.*) -
+       ACTION(REPLACE)
+  END
+/*
+//*--------------------------------------------------------------------
+//* THEN IN CICS: CEMT SET PROGRAM(CUSTCICS) NEWCOPY
+//*               CEMT SET PROGRAM(CUSTMS) NEWCOPY
+//*--------------------------------------------------------------------

@@ -10,6 +10,7 @@ on a report. Every I/O statement is followed by a FILE STATUS check.
 | `CUSTIOJ.jcl` | compile, link and run with `IGYWCLG` |
 | `CUSTIN.txt` | test input, 80-byte records |
 | `custdb2/` | second example: the same input loaded into DB2 (CUSTDB2) |
+| `custcics/` | CICS online transaction CUST on the same DB2 table (CUSTCICS) |
 
 Record layout (80 bytes): customer number 9(6), name X(30), balance S9(7)V99
 SIGN LEADING SEPARATE (10), status X ('A', 'I' or 'B'), date 9(8) YYYYMMDD, filler X(25).
