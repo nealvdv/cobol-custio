@@ -1,0 +1,48 @@
+//IMSCUSTJ JOB (ACCT),'CUSTOMER IMS',CLASS=A,MSGCLASS=X,
+//             MSGLEVEL=(1,1),NOTIFY=&SYSUID
+//*--------------------------------------------------------------------
+//* BUILD AND RUN IMSCUST AS AN IMS DL/I BATCH PROGRAM
+//*
+//* PLACEHOLDERS, ADJUST TO YOUR INSTALLATION OR USE ITS OWN PROCS:
+//*   IMS HLQ        IMS.SDFSRESL, IMS.DBDLIB, IMS.PSBLIB
+//*   DATABASE DSN   YOURID.IMS.CUSTDB  (DD NAME CUSTDB, SEE DBD)
+//*   LOAD LIBRARY   YOURID.LOADLIB
+//* THE DBDGEN AND PSBGEN STEPS ARE USUALLY DONE BY THE IMS DBA.
+//*--------------------------------------------------------------------
+//* STEP 1: DBDGEN AND PSBGEN (IBM PROCS, MEMBER = SOURCE NAME)
+//*--------------------------------------------------------------------
+//DBDGEN   EXEC DBDGEN,MBR=CUSTDBD
+//C.SYSIN  DD DSN=&SYSUID..IMS.SRC(CUSTDBD),DISP=SHR
+//PSBGEN   EXEC PSBGEN,MBR=IMSCPSB,COND=(4,LT)
+//C.SYSIN  DD DSN=&SYSUID..IMS.SRC(IMSCPSB),DISP=SHR
+//*--------------------------------------------------------------------
+//* STEP 2: COMPILE AND LINK WITH THE IMS LANGUAGE INTERFACE DFSLI000
+//*--------------------------------------------------------------------
+//CL       EXEC IGYWCL,PARM.COBOL='LIB',COND=(4,LT)
+//COBOL.SYSIN   DD DSN=&SYSUID..COBOL.SRC(IMSCUST),DISP=SHR
+//LKED.SYSLIB   DD
+//              DD DSN=IMS.SDFSRESL,DISP=SHR
+//LKED.SYSLMOD  DD DSN=&SYSUID..LOADLIB,DISP=SHR
+//LKED.SYSIN    DD *
+  INCLUDE SYSLIB(DFSLI000)
+  ENTRY IMSCUST
+  NAME IMSCUST(R)
+/*
+//*--------------------------------------------------------------------
+//* STEP 3: RUN UNDER THE IMS REGION CONTROLLER IN DL/I BATCH MODE
+//*         PARM = DLI,<PROGRAM>,<PSB>
+//*--------------------------------------------------------------------
+//RUN      EXEC PGM=DFSRRC00,PARM='DLI,IMSCUST,IMSCPSB',COND=(4,LT)
+//STEPLIB  DD DSN=IMS.SDFSRESL,DISP=SHR
+//         DD DSN=&SYSUID..LOADLIB,DISP=SHR
+//IMS      DD DSN=IMS.PSBLIB,DISP=SHR
+//         DD DSN=IMS.DBDLIB,DISP=SHR
+//CUSTDB   DD DSN=&SYSUID..IMS.CUSTDB,DISP=SHR
+//IEFRDER  DD DUMMY
+//DFSVSAMP DD *
+VSRBF=4096,10
+IOBF=(4096,10)
+/*
+//SYSOUT   DD SYSOUT=*
+//SYSPRINT DD SYSOUT=*
+//SYSUDUMP DD SYSOUT=*
